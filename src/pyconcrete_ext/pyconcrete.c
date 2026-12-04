@@ -190,7 +190,7 @@ PyObject * fnDecryptBuffer(PyObject* self, PyObject* args)
         return NULL;
     }
 
-    if(cipher_buf_size % AES_BLOCK_SIZE != 0)  // file size not match, maybe not encrypted file
+    if(cipher_buf_size == 0 || cipher_buf_size % AES_BLOCK_SIZE != 0)  // file size not match, maybe not encrypted file
     {
         PyErr_SetString(g_PyConcreteError, "this file content doesn't matched");
         return NULL;
@@ -204,6 +204,12 @@ PyObject * fnDecryptBuffer(PyObject* self, PyObject* args)
         oaes_decrypt_block(key, last_block, AES_BLOCK_SIZE);
         //print_buffer(last_block, AES_BLOCK_SIZE);
         padding_size = last_block[AES_BLOCK_SIZE-1];
+        if(padding_size < 1 || padding_size > AES_BLOCK_SIZE)
+        {
+            KeyDestroy(&key);
+            PyErr_SetString(g_PyConcreteError, "this file content doesn't matched");
+            return NULL;
+        }
         plain_buf_size = cipher_buf_size - padding_size;
 
         // printf("fnDecryptBuffer() cipher_size=%d, plain_size=%d padding_size=%d\n", cipher_buf_size, plain_buf_size, padding_size);
